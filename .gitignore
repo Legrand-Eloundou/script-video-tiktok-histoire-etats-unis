@@ -1,0 +1,6 @@
+out/
+events.json
+node_modules/
+.venv/
+.env*
+__pycache__/
