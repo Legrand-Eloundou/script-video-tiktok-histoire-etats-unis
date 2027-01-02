@@ -25,3 +25,8 @@ Une seule règle : **tout se passe dans le même livre pop-up, sur le même bure
 2. `timeline.js` : pages calées sur la voix, sous-titres.
 3. `art.js` : décors et personnages (réutiliser `figure`, `facade`, `house`, `lamppost`, `cloud`…). `main.js` : mécanismes et caméra.
 4. `mix.py` : musique. Puis `sh build.sh` (`sh build.sh son` pour ne refaire que le son).
+
+## Description TikTok
+- **Toujours ces 5 hashtags, dans cet ordre, sur chaque vidéo :** `#histoire #etatsunis #histoirevraie #culturegenerale #apprendresurtiktok`
+- Aucun autre hashtag : l'application TikTok en accepte 5 au maximum par publication.
+- Les mots propres à l'épisode (ville, personnage, année, sujet) s'écrivent dans la phrase de la description : ils servent à la recherche TikTok.
