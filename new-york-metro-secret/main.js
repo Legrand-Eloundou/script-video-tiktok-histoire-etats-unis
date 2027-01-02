@@ -10,11 +10,11 @@ import { LOOKS } from './art.js';
 import * as N from './art_ny.js';
 import * as TL from './timeline.js';
 import { makeHud } from './hud.js';
-const { DUR, BEAT, T, RISE, FOLD, CLOSE, OPEN, REOPEN } = TL;
+const { DUR, P0, BEAT, T, RISE, FOLD, REOPEN } = TL;
 const W = 1080, H = 1920, Q = new URLSearchParams(location.search);
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.localClippingEnabled = true; renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, W / H, .01, 12), post = makePost(renderer, scene, cam, W, H);
 await Promise.all(['500 40px Fredoka', '600 40px Fredoka', '40px "Lilita One"', '40px "IM Fell English"', 'italic 40px "IM Fell English"'].map(f => document.fonts.load(f, 'Aàéœ’%')));
@@ -44,7 +44,8 @@ const M = (item, o = {}) => { item.tex ??= o.tex || texOf(item.c); return cutMes
 function setK(r, k) { r.g.visible = k > .003; r.g.rotation.x = r.dir * Math.PI / 2 * (1 - k); }
 function popK(r, t) { const a = r.t0 ?? RISE[r.s] + r.d, b = r.t1 ?? FOLD[r.s] + (.4 - r.z) * .3; let k = back(seg(t, a, a + .5), r.ov) * (1 - ei(seg(t, b, b + .34)));
   if (r.s === 0 && t > REOPEN - .1) k = back(seg(t, REOPEN + r.d * .8, REOPEN + r.d * .8 + .5), r.ov); return k; }
-const sway = (t, f, ph = 0) => Math.sin(TAU * Math.round(f * DUR) * t / DUR + ph);    // périodique : la boucle raccorde
+const lt = t => t > T[6] ? t - DUR : t;   // temps de boucle : la fin rejoint t = 0
+const sway = (t, f, ph = 0) => Math.sin(TAU * Math.round(f * P0) * lt(t) / P0 + ph);    // périodique : la boucle raccorde
 function actor(look, hgt, poses) { const g = new THREE.Group(), ms = poses.map(p => M(A.figure(look, p, hgt))); ms.forEach(m => g.add(m)); const sh = blobShadow(hgt * .24, .38); sh.position.y = .0004; g.add(sh); g.userData.set = i => ms.forEach((m, k) => { m.visible = k === i; }); g.userData.set(0); return g; }
 const WALK = (o = {}) => [0, 1, 2, 3, 4, 5].map(i => ({ walk: i / 6 * TAU, stride: .85, aL: o.hold ? .1 : .2 + Math.sin(i / 6 * TAU) * .45, aR: .2 - Math.sin(i / 6 * TAU) * .45, eyes: 'happy', look: 1, ...o }));
 const TURN = [{ aL: 1.15, aR: 1.15, mouth: 'flat' }, { aL: 1.35, aR: .9, mouth: 'flat', lean: .04 }, { aL: .9, aR: 1.35, mouth: 'open', lean: -.04 }];
@@ -55,7 +56,7 @@ const DIG = (o = {}) => [{ aL: 2.5, aR: 1.5, lean: .08 }, { aL: 1.9, aR: 1.2, le
 const digPose = (t, ph = 0) => [0, 0, 1, 2, 2, 3][((Math.floor((t / BEAT + ph) * 6) % 6) + 6) % 6];
 const walkI = d => ((Math.floor(d / .0045) % 6) + 6) % 6;
 // marcheur en boucle : x(t) va de -.15 à .15, s'efface aux bords
-function walkers(par, list, y, z, hgt) { const A_ = list.map(([l, x0, d, v, o]) => { const a = actor(l, hgt, WALK(o || {})); par.add(a); return { a, x0, d, v }; }); return t => A_.forEach((p, i) => { const per = .31, cyc = Math.max(1, Math.round(p.v * DUR / per)) * per / DUR, q = (((p.x0 + .155 + p.d * cyc * t) % per) + per) % per, e = Math.min(q, per - q); p.a.position.set(q - .155, y, z + (i % 3) * .004); p.a.scale.set(p.d * clamp(e / .012), 1, 1); p.a.visible = e > .001; p.a.userData.set(walkI(q * p.d)); }); }
+function walkers(par, list, y, z, hgt) { const A_ = list.map(([l, x0, d, v, o]) => { const a = actor(l, hgt, WALK(o || {})); par.add(a); return { a, x0, d, v }; }); return t => A_.forEach((p, i) => { const per = .31, cyc = Math.max(1, Math.round(p.v * P0 / per)) * per / P0, q = (((p.x0 + .155 + p.d * cyc * t) % per) + per) % per, e = Math.min(q, per - q); p.a.position.set(q - .155, y, z + (i % 3) * .004); p.a.scale.set(p.d * clamp(e / .012), 1, 1); p.a.visible = e > .001; p.a.userData.set(walkI(q * p.d)); }); }
 
 // ---------- la coupe du sol : rue en haut, tunnel dessous ----------
 const HS = .124, HOLE = { x: -.155, y: .016, w: .31, h: .08, r: .03 };
@@ -63,7 +64,7 @@ const FN = ['HÔTEL', 'JOURNAL', 'VÊTEMENTS', 'CAFÉ', 'BARBIER'], FW = [['#8f5
 const FAC = FN.map((n, i) => A.facade(.0635, FH[i], { wall: FW[i][0], shade: FW[i][1], name: n, aw: ['#4f7387', '#a8433a', '#4f8076', '#c98a3c', '#8a5a7c'][i], floors: i % 2 ? 4 : 3, cols: 3, goods: i % 3, seed: 31 + i * 5, ppl: .16 }));
 const SOIL = { a: N.soil(.332, HS, HOLE), b: N.soil(.332, HS, { ...HOLE, seed: 9 }, ['#6d655c', '#544d46', '#837a6f']), c: N.soil(.332, HS, { ...HOLE, seed: 12 }, ['#96693f', '#75502e', '#b58556']) }, WALL = N.tunnelWall(.32, .096), WALLG = N.tunnelWall(.32, .096, '#6b5f57', 'rgba(220,210,200,.22)');
 function under(s, o = {}) { const g = new THREE.Group(); (o.fac || [0, 1, 2, 3, 4]).forEach((f, i) => { const m = M(FAC[f]); m.position.set(-.127 + i * .0635, HS, i % 2 * .0015); g.add(m); });
-  const w = M(o.grey ? WALLG : WALL); w.position.set(0, .008, -.001); g.add(w); const so = M(SOIL[o.soil || 'a']); so.position.z = .034; g.add(so);
+  const w = M(o.wall || (o.grey ? WALLG : WALL)); w.position.set(0, .008, -.001); g.add(w); const so = M(SOIL[o.soil || 'a']); so.position.z = .034; g.add(so);
   const dk = new THREE.Mesh(new THREE.BoxGeometry(.33, .002, .036), new THREE.MeshStandardMaterial({ color: '#9b8f7a', roughness: .95 })); dk.position.set(0, HS - .0008, .017); dk.castShadow = dk.receiveShadow = true; g.add(dk);
   const fl = new THREE.Mesh(new THREE.BoxGeometry(.32, .002, .034), new THREE.MeshStandardMaterial({ color: '#6a4a34', roughness: .95 })); fl.position.set(0, HOLE.y + .0005, .016); fl.receiveShadow = true; g.add(fl);
   const cave = new THREE.Group(), rue = new THREE.Group(); cave.position.y = HOLE.y + .002; rue.position.y = HS; g.add(cave, rue); pop(s, g, 0, 0, .12, { d: .1, dir: 1 }); return { g, cave, rue }; }
@@ -130,16 +131,23 @@ const q6 = walkers(U6.rue, [[LOOKS.dame, -.14, 1, .03], [LOOKS.monsieur, -.11, 1
 const F6 = [0].map(r => { const g = new THREE.Group(); book.stage.add(g); return walkers(g, [0, 1, 2, 3, 4, 5].map(i => [[LOOKS.dame, LOOKS.bourgeois, LOOKS.dame2, LOOKS.monsieur, LOOKS.ouvrier[1], LOOKS.notable][(i + r * 2) % 6], -.14 + i * .051, r ? -1 : 1, .035]), 0, .22 + r * .055, .06); }), F6g = [...book.stage.children].slice(-1);
 const mes = M(A.bar(.3, .007, '#c4493c')); mes.position.set(0, .004, .048); U6.g.add(mes); const mesT = M(A.tag('1 pâté de maisons', .02)); mesT.position.set(0, .0, .054); U6.g.add(mesT);
 
-// ---------- 7 : l'oubli ----------
-const U7 = under(7, { soil: 'b', grey: 1 }); const c7 = M(CARE); U7.cave.add(c7);
-const bea7 = actor(LOOKS.beach, .058, [{ hold: 'plan', aL: .5, aR: .3, eyes: 'worried', mouth: 'flat' }, { hold: 'plan', aL: .2, aR: .1, eyes: 'worried', mouth: 'flat', lean: .05 }]); U7.cave.add(bea7);
+// ---------- 7 : les vetos, puis le krach ----------
+pop(7, M(N.cityHall(.3, .235, 'CAPITOLE')), 0, 0, .07, { d: .1 }); for (const x of [-.145, .145]) pop(7, M(A.lamppost(.1)), x, 0, .17, { d: .2 });
+const gov = actor(LOOKS.pullman, .112, [{ aL: .3, aR: .3, mouth: 'flat', look: -1 }, { aL: .3, aR: 2.5, mouth: 'open', look: -1 }, { aL: .3, aR: .5, eyes: 'happy', look: -1 }]); pop(7, gov, .088, 0, .2, { t0: 73.7 }); pop(7, M(N.desk(.09, .046)), .092, 0, .235, { t0: 73.6 });
+const bea7 = actor(LOOKS.beach, .116, [{ aL: .2, aR: 1.5, look: 1, eyes: 'happy' }, { aL: .3, aR: .3, look: 1, eyes: 'worried', mouth: 'flat' }, { aL: 2.5, aR: 2.5, eyes: 'happy', mouth: 'open' }, { aL: 2.1, aR: 2.1, eyes: 'worried', mouth: 'open' }]); pop(7, bea7, -.084, 0, .25, { t0: 73.9 });
+const plG = new THREE.Group(), pl = M(N.plan(.082, .118)), kr = M(N.krach(.088, .118)), trait = M(A.bar(.0045, .1, '#c4493c'), { shadow: false }); trait.position.set(0, .0195, .0012); plG.add(pl, trait); pop(7, plG, .004, .034, .258, { t0: at(229) - .15 }); book.stage.add(kr);
+const VETO = [[-.012, .088, .2, 238], [.018, .056, -.14, 243]].map(([x, y, rot, i]) => { const m = M(A.tag('VETO', .03, { bg: '#a8433a', col: '#fbf5e6', ay: .5 })); book.stage.add(m); return { m, x, y, rot, i }; }), oui = M(A.tag('OUI !', .038, { bg: '#7a9a4c', col: '#fbf5e6', ay: .5 })); book.stage.add(oui);
+const BIL = Array.from({ length: 16 }, (_, i) => { const m = M(N.billet(.026)), q = mulberry(900 + i); book.stage.add(m); return { m, x: -.1 + q() * .2, z: .27 + q() * .05, d: q() * 1.1, r: q() * 6, v: .8 + q() * .5 }; });
+
+// ---------- 8 : l'oubli ----------
+const U7 = under(8, { soil: 'b', grey: 1 }); const c7 = M(CARE); U7.cave.add(c7);
 const BAR = [[-.06, 0], [-.025, 0], [.01, 0], [-.042, .03], [-.008, .03], [.1, 0], [.1, .03]].map(([x, y], i) => { const g = new THREE.Group(); g.add(M(N.barrel(.032, .032))); U7.cave.add(g); return { g, x, y, i }; });
 const TGT = [-.035, .02, .075].map((x, i) => { const g = new THREE.Group(), m = M(N.target(.034)); m.position.y = .034; const p = M(A.bar(.003, .02)); g.add(p, m); g.position.set(x, 0, .014); U7.cave.add(g); return { g, m, i }; });
 const BRK = []; { const B3 = [0, 1, 2].map(s => N.brick(.0285, .0112, s)), BT3 = B3.map(b => texOf(b.c)); for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) { const x = -.156 + c * .0284 + (r % 2) * .0142; if (x > .158) continue; BRK.push({ x, y: .0055 + r * .0107, r, c, k: (r * 5 + c * 7) % 3, s: mulberry(r * 50 + c)() }); } BRK.B = B3; BRK.T = BT3; }
 const wall7 = BRK.map(b => { const m = M(BRK.B[b.k], { tex: BRK.T[b.k] }); U7.cave.add(m); return m; });
 
-// ---------- 8 : 1912 ----------
-const U8 = under(8, { fac: [3, 1, 0, 4, 2], soil: 'c' }), c8 = M(CARE); c8.position.set(.072, 0, .009); U8.cave.add(c8);
+// ---------- 9 : 1912 ----------
+const U8 = under(9, { fac: [3, 1, 0, 4, 2], soil: 'c' }), c8 = M(CARE); c8.position.set(.072, 0, .009); U8.cave.add(c8);
 const W8 = [[2, -.118, 0], [3, -.075, 3]].map(([l, x, ph]) => { const a = actor(LOOKS.ouvrier[l], .06, [...DIG(), { eyes: 'wide', mouth: 'open', aL: 2.2, aR: 2.2, look: -1 }]); a.position.set(x, 0, .016); a.scale.x = -1; U8.cave.add(a); return { a, ph, x }; });
 const W8b = BRK.map(b => { const m = M(BRK.B[b.k], { tex: BRK.T[b.k] }); U8.cave.add(m); return { m, b }; });
 const dark8 = new THREE.Mesh(new THREE.PlaneGeometry(.2, .094), new THREE.MeshBasicMaterial({ color: '#1a1210', transparent: true, opacity: 0, depthWrite: false })); dark8.position.set(.07, .04, .027); dark8.renderOrder = 5; U8.cave.add(dark8);
@@ -147,7 +155,16 @@ const au8 = [['#3d6468', -.1], ['#a8433a', .07]].map(([c, x]) => { const m = M(N
 const q8 = walkers(U8.rue, [[LOOKS.dame2, -.02, 1, .025], [LOOKS.bourgeois, .1, -1, .022], [LOOKS.dame, -.12, 1, .02]], 0, .01, .044);
 const LANT8 = M(LANT); LANT8.position.set(-.14, 0, .02); U8.cave.add(LANT8);
 
-const clouds = []; for (const [s, x, y, w, sd] of [[1, -.09, .33, .09, 1], [1, .1, .36, .07, 2], [2, -.11, .34, .08, 3], [2, .1, .3, .09, 4], [6, -.1, .35, .08, 5], [6, .09, .32, .09, 6], [8, .1, .34, .09, 7], [8, -.08, .36, .07, 8]]) { const c = M(A.cloud(w, sd)); book.sky.add(c); clouds.push({ s, c, x, y, sd }); }
+// ---------- 10 : la station City Hall aujourd'hui ----------
+const WALLN = N.tunnelWall(.32, .096, '#dcd8c8', 'rgba(80,110,120,.38)'), U10 = under(10, { fac: [2, 4, 1, 3, 0], soil: 'a', wall: WALLN });
+const clipX = [new THREE.Plane(new THREE.Vector3(1, 0, 0), .15), new THREE.Plane(new THREE.Vector3(-1, 0, 0), .15)], own = (g, f) => g.traverse(c => { if (c.isMesh) { c.material = c.material.clone(); f(c.material, c); } });
+const train = M(N.rame(.24, .062)); own(train, k => { k.clippingPlanes = clipX; }); train.position.z = .008; U10.cave.add(train);
+const plq = M(N.plaque(.07, .0165)); U10.cave.add(plq);
+const tx10 = [-.13, .06].map(x => { const m = M(N.taxi(.066, .034)); U10.rue.add(m); return { m, x }; });
+const r10 = walkers(U10.rue, [[N.NOW.a, -.1, 1, .03], [N.NOW.c, .02, -1, .025], [N.NOW.b, .1, 1, .03]], 0, .008, .044), p10 = walkers(U10.cave, [[N.NOW.d, -.13, 1, .035], [N.NOW.c, -.04, -1, .03], [N.NOW.a, .05, 1, .03], [N.NOW.b, .12, -1, .035]], 0, .022, .046);
+const fan10 = new THREE.Group(), fcar = M(CARE), fb = [{ eyes: 'happy', aL: .3, aR: 2.5 }, { eyes: 'happy', aL: .3, aR: 2.1 }].map(p => M(A.figure(LOOKS.beach, p, .06))), FM = []; fcar.position.set(.03, 0, .01); fb.forEach(f => f.position.set(-.045, 0, .026)); fan10.add(fcar, ...fb); own(fan10, (k, c) => { k.transparent = true; k.alphaTest = .2; k.alphaToCoverage = false; k.emissive = new THREE.Color('#ffe9b8'); k.emissiveIntensity = .12; c.castShadow = false; FM.push(k); }); U10.cave.add(fan10);
+
+const clouds = []; for (const [s, x, y, w, sd] of [[1, -.09, .33, .09, 1], [1, .1, .36, .07, 2], [2, -.11, .34, .08, 3], [2, .1, .3, .09, 4], [6, -.1, .35, .08, 5], [6, .09, .32, .09, 6], [9, .1, .34, .09, 7], [9, -.08, .36, .07, 8], [7, -.11, .34, .08, 9], [7, .1, .31, .08, 10], [10, -.09, .35, .09, 11], [10, .1, .33, .07, 12]]) { const c = M(A.cloud(w, sd)); book.sky.add(c); clouds.push({ s, c, x, y, sd }); }
 
 // ---------- caméra ----------
 const CK = [
@@ -158,8 +175,10 @@ const CK = [
   [44.5, 0, .15, .96, 0, .095, .3, 1.8], [45.6, 0, .145, .9, 0, .095, .3, 1.8], [47.2, 0, .15, .78, 0, .09, .14, 2], [48.8, 0, .14, .74, 0, .1, .12, 2], [50.3, -.01, .15, .76, 0, .1, .12, 2], [51.3, -.05, .11, .62, -.05, .05, .17, 3], [52.1, -.04, .11, .62, -.035, .05, .18, 3], [53.3, .05, .1, .6, .052, .045, .22, 3], [54.9, .045, .11, .62, .045, .048, .2, 2.8], [56.2, 0, .28, 1.0, 0, .12, .14, 1.4],
   [57.2, 0, .13, .74, 0, .095, .25, 2.4], [58.3, .02, .11, .84, .0, .064, .34, 2.4], [60.0, -.01, .105, .78, .0, .066, .34, 2.4], [60.7, 0, .104, .56, 0, .098, .02, 1], [61.6, .006, .106, .3, 0, .094, .02, .9], [62.4, -.003, .104, .172, 0, .09, .02, .9], [64.05, .003, .104, .168, 0, .09, .02, .9], [65.3, 0, .106, .56, 0, .098, .02, 1], [65.9, 0, .11, .84, 0, .07, .3, 2.4], [67.0, .01, .11, .82, .004, .066, .34, 2.8], [67.7, 0, .3, 1.02, 0, .12, .12, 1.4],
   [68.8, .0, .15, .84, 0, .085, .14, 1.8], [70.8, -.02, .14, .8, -.01, .08, .14, 1.8], [71.7, .0, .11, .72, 0, .068, .14, 2.4], [72.6, .0, .11, .71, 0, .068, .14, 2.4], [73.4, 0, .3, 1.0, 0, .12, .12, 1.4],
-  [74.7, -.01, .1, .62, -.01, .055, .14, 3], [77.4, .0, .09, .54, .0, .052, .14, 3.2], [80.6, .01, .085, .52, .01, .05, .14, 3.2], [82.3, .0, .085, .5, .0, .05, .14, 3.2], [82.75, .0, .1, .6, .0, .055, .14, 3], [83.5, 0, .3, 1.0, 0, .12, .12, 1.4],
-  [84.8, .0, .16, .74, 0, .1, .14, 2.2], [86.3, -.03, .09, .56, -.03, .052, .14, 3.2], [87.9, -.035, .085, .5, -.03, .05, .14, 3.4], [89.2, .05, .085, .55, .052, .05, .14, 3.2], [91.1, .06, .085, .54, .056, .05, .14, 3.2], [91.8, 0, .5, 1.1, 0, .1, .17, 1.2], [92.4, 0, .95, .76, 0, 0, .235, .8], [93.35, 0, .91, .74, 0, 0, .235, .8], [94.2, 0, .36, .9, 0, .16, .13, 1.4], [94.75, .01, .19, .66, .008, .15, .14, 2.6], [95.1, .012, .18, .66, .006, .14, .14, 2.8], [96, .0, .1, .66, -.012, .072, .14, 3]];
+  [74.6, .01, .17, .9, .0, .085, .15, 1.8], [76.2, .0, .115, .72, .0, .068, .24, 2.4], [77.6, .0, .11, .62, .0, .07, .25, 2.6], [79.8, .0, .11, .62, .0, .07, .25, 2.6], [81.0, .0, .12, .74, .0, .078, .24, 2.2], [82.7, .0, .12, .74, .0, .076, .24, 2.2], [84.0, .0, .11, .68, .0, .07, .25, 2.4], [84.85, 0, .3, 1.0, 0, .12, .12, 1.4],
+  [85.9, -.02, .1, .6, -.02, .052, .14, 3], [87.0, .01, .09, .53, .012, .052, .14, 3.2], [88.9, .0, .088, .52, .0, .052, .14, 3.2], [89.25, .0, .11, .64, .0, .06, .14, 3], [89.9, 0, .3, 1.0, 0, .12, .12, 1.4],
+  [91.3, .0, .16, .74, 0, .1, .14, 2.2], [92.8, -.03, .09, .56, -.03, .052, .14, 3.2], [94.2, -.035, .085, .5, -.03, .05, .14, 3.4], [95.5, .05, .085, .55, .052, .05, .14, 3.2], [96.25, .055, .088, .56, .054, .052, .14, 3.2], [96.9, 0, .3, 1.0, 0, .12, .12, 1.4],
+  [98.0, .0, .13, .74, 0, .085, .14, 2.2], [99.8, .0, .1, .64, 0, .066, .14, 2.8], [101.6, -.005, .088, .54, -.005, .052, .14, 3.2], [102.6, -.005, .088, .52, -.005, .052, .14, 3.2], [103.35, 0, .3, 1.0, 0, .12, .12, 1.4], [104.2, .005, .17, .82, -.005, .1, .14, 2.2], [105.0, .002, .11, .69, -.011, .076, .14, 2.8], [105.5, .0, .1, .66, -.012, .072, .14, 3]];
 const camAt = track(CK.map(k => [k[0], k.slice(1)]));
 const hud = makeHud(document.getElementById('ov').getContext('2d'), CUES);
 
@@ -170,21 +189,20 @@ const V = new THREE.Vector3(), COL = (a, b, k) => new THREE.Color(a).lerp(new TH
 const sc = (m, k) => { m.visible = k > .01; m.scale.setScalar(Math.max(.01, k)); };
 const win = (t, a, b, f = .5) => seg(t, a, a + f) * (1 - seg(t, b, b + f));
 window.render = t => {
-  t = clamp(t, 0, DUR); const end = t > CLOSE[0];
-  const op = 1 - eio(seg(t, CLOSE[0], CLOSE[1])) + eio(seg(t, OPEN[0], OPEN[1])); book.setOpen(Math.PI / 2 * op);
+  t = clamp(t, 0, DUR); const end = t > T[10] - .62; book.setOpen(Math.PI / 2);
   let turning = -1; T.forEach((x, i) => { if (t > x - .5 && t < x + .34) turning = i; });
   const sp = TL.spreadAt(t); maps(sp, turning); book.setLeaf(turning >= 0 ? eio(seg(t, T[turning] - .5, T[turning] + .34)) : 0);
-  for (const r of POPS) { const on = Math.abs(r.s - sp) < 2 || (r.s === 8 && end && t < CLOSE[1]); if (!on && !(r.s === 0 && t > REOPEN - .1) || (r.s !== 0 && t > CLOSE[1])) { r.g.visible = false; continue; } setK(r, popK(r, t)); }
-  for (const c of clouds) { const a = RISE[c.s], k = spring(t - a - .15 - c.sd * .03, 5, .42) * (1 - ei(seg(t, FOLD[c.s], FOLD[c.s] + .4))); c.c.visible = t > a && k > .01 && sp === c.s && t < CLOSE[1]; c.c.position.set(c.x + sway(t, .09, c.sd) * .006, c.y + (1 - k) * .12, .012 + c.sd % 2 * .004); }
+  for (const r of POPS) { const on = Math.abs(r.s - sp) < 2 || (r.s === 10 && end); if (!on || (r.s === 0 && t > T[6] && t < REOPEN - .1) || (r.s === 1 && t > T[6])) { r.g.visible = false; continue; } setK(r, popK(r, t)); }
+  for (const c of clouds) { const a = RISE[c.s], k = spring(t - a - .15 - c.sd * .03, 5, .42) * (1 - ei(seg(t, FOLD[c.s], FOLD[c.s] + .4))); c.c.visible = t > a && k > .01 && sp === c.s; c.c.position.set(c.x + sway(t, .09, c.sd) * .006, c.y + (1 - k) * .12, .012 + c.sd % 2 * .004); }
   const B = t / BEAT;
   // 0
   { const k = t > REOPEN - .1 ? back(seg(t, REOPEN + .1, REOPEN + .6), 1.5) : sp === 0 && t < FOLD[0] + .4 ? 1 - ei(seg(t, FOLD[0], FOLD[0] + .35)) : 0; moon.visible = k > .01; moon.position.set(.095, .325 + (1 - k) * .1, .014);
-    if (U0.g.visible) { const L = t > 80; const adv = L ? 0 : .012 * (notch(t, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [.3 + i * BEAT, 1]), .2)), gone = L ? 0 : eio(seg(t, 6.3, 7.3)), lv = L ? 0 : ei(seg(t, 6.0, 6.45)); dirt0.position.x = .02 + adv + gone * .3; dirt0.visible = dirt0.position.x < .15;
-      for (const d of D0) { d.a.position.x = d.x + adv; d.a.visible = lv < .99; d.a.rotation.x = -Math.PI / 2 * lv; d.a.userData.set(d.i === 2 ? (sway(t, .45) > 0 ? 0 : 1) : digPose(t, d.ph / 6)); }
+    if (U0.g.visible) { const L = t > T[6], lo = lt(t); const adv = L ? 0 : .012 * (notch(t, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [.3 + i * BEAT, 1]), .2)), gone = L ? 0 : eio(seg(t, 6.3, 7.3)), lv = L ? 0 : ei(seg(t, 6.0, 6.45)); dirt0.position.x = .02 + adv + gone * .3; dirt0.visible = dirt0.position.x < .15;
+      for (const d of D0) { d.a.position.x = d.x + adv; d.a.visible = lv < .99; d.a.rotation.x = -Math.PI / 2 * lv; d.a.userData.set(d.i === 2 ? (sway(t, .45) > 0 ? 0 : 1) : digPose(lo, d.ph / 6)); }
       const ci = L ? 0 : eo(seg(t, 7.15, 8.1)), bl = L ? 0 : ei(seg(t, 10.35, 11.3)); car0.visible = ci > 0; car0.position.set(lerp(-.21, -.02, ci) + bl * .24 + (bl > 0 ? 0 : sway(t, .5) * .0006), 0, .012); car0.rotation.z = Math.sin(t * 14) * .004 * (1 - bl); inHole(car0, car0.position.x, .05);
       const fk = L ? 0 : back(seg(t, at(35) - .1, at(35) + .35), 1.8); blB0.visible = fan0.visible = fk > .01; blB0.scale.setScalar(Math.max(.01, fk)); fan0.scale.setScalar(Math.max(.01, fk)); fan0.position.y = .037 * fk; fan0.rotation.z = -Math.pow(seg(t, 9.9, 11.6), 2) * 46;
       G0.forEach((m, i) => { const u = (t * 1.5 + i / 4) % 1, k = !L && t > 10.2 ? Math.sin(u * Math.PI) * seg(t, 10.2, 10.5) : 0; m.visible = k > .05; m.position.set(-.07 + u * .2, .02 + (i * .37 % 1) * .045, .024); m.scale.setScalar(Math.max(.01, k)); });
-      { const q = .1 - (L ? t - 96 : t) * .012; cop.visible = q > -.15; cop.position.set(q, 0, .02); cop.scale.x = -1; cop.userData.set(walkI(-q)); } tour.visible = false; } }
+      { const q = .1 - lo * .012; cop.visible = q > -.15; cop.position.set(q, 0, .02); cop.scale.x = -1; cop.userData.set(walkI(-q)); } tour.visible = false; } }
   // 1
   if (sp === 1 || turning === 1) { for (const j of JAM) { j.g.position.x = j.x + Math.sin(t * 2.1 + j.ph) * .0016; j.g.position.y = Math.abs(Math.sin(t * 5.2 + j.ph)) * .0014; } angry.forEach((a, i) => a.userData.set(Math.floor(t * 3.2 + i * .5) % 2)); bea1.userData.set(t < at(60) ? 0 : t < at(63) - .1 ? 1 : 2); }
   { const k = back(seg(t, at(63), at(63) + .25), 2.4) * (1 - seg(t, FOLD[1] + .35, FOLD[1] + .55)); arD.visible = k > .01; arD.scale.set(Math.max(.01, k), -Math.max(.01, k), 1); arD.position.set(.045, .042 + Math.abs(Math.sin((t - at(63)) * 9)) * .012, .335); }
@@ -213,18 +231,29 @@ window.render = t => {
   if (U6.g.visible) { q6(t); const u = (t * .62) % 2, p = u < 1 ? eio(u) : 1 - eio(u - 1); car6.position.x = lerp(-.1, .1, p); car6.scale.x = 1; const k = back(seg(t, at(218), at(218) + .35), 1.8); mes.visible = mesT.visible = k > .01; mes.scale.x = Math.max(.01, k); mesT.scale.setScalar(Math.max(.01, k)); }
   { const k = back(seg(t, T[5] + .35, T[5] + .8), 1.5) * (1 - ei(seg(t, 71.0, 71.35))), v = k > .01 && t > T[5] && t < T[6]; F6g.forEach(g => { g.visible = v; g.scale.y = Math.max(.01, k); }); if (v) F6.forEach(f => f(t)); }
   // 7
-  if (U7.g.visible) { const g1 = ei(seg(t, 78.3, 78.7)), cx = .07 + eio(seg(t, 77.2, 78.5)) * .14; c7.position.set(cx, 0, .009); inHole(c7, cx, .05); bea7.position.set(-.055 - seg(t, 77.0, 78.6) * .1, 0, .02); bea7.scale.x = t > 77 ? -1 : 1; bea7.visible = t < 78.5; bea7.userData.set(t > 75.4 ? 1 : 0);
-    BAR.forEach(b => { const a = at(237) - .15 + b.i * .07, out = ei(seg(t, 79.75 + b.i * .02, 79.98 + b.i * .02)), k = back(seg(t, a, a + .25), 1.8); b.g.visible = k > .01 && out < 1; b.g.position.set(b.x, b.y + (1 - eo(seg(t, a, a + .25))) * .05, .014 + b.i * .0004); b.g.scale.setScalar(Math.max(.01, k * (1 - out))); });
-    TGT.forEach(o => { const a = at(242) - .1 + o.i * .09, k = back(seg(t, a, a + .25), 1.8) * (1 - seg(t, 81.9, 82.0)), h = at(244) + .05 + o.i * .2; o.g.visible = k > .01; o.g.scale.setScalar(Math.max(.01, k)); o.g.rotation.x = -1.35 * eo(seg(t, h, h + .14)); });
-    BRK.forEach((b, i) => { const a = at(245) - .1 + b.r * .125 + b.s * .1, k = seg(t, a, a + .13); wall7[i].visible = k > 0; wall7[i].position.set(b.x, b.y + (1 - k * k) * .035, .0305 + b.s * .0006); }); }
+  { const v = sp === 7 && t > T[6] || turning === 7, f = 1 - ei(seg(t, FOLD[7], FOLD[7] + .35)), v1 = at(238), v2 = at(243), ok = at(247) - .05, k0 = at(250) - .05, k1 = at(255) - .05;
+    if (v) { bea7.userData.set(t < v1 ? 0 : t < ok ? 1 : t < k0 + .3 ? 2 : 3); gov.userData.set(t > v1 - .2 && t < v1 + .35 || t > v2 - .25 && t < v2 + .4 ? 1 : t > ok ? 2 : 0); const g = Math.max(.02, eio(seg(t, at(232) - .05, at(235) + .2))); trait.scale.y = g; }
+    VETO.forEach(o => { const a = at(o.i) - .05, u = seg(t, a, a + .13), dr = ei(seg(t, at(244) + .3, at(244) + .75)); o.m.visible = v && u > 0 && dr < 1; o.m.position.set(.004 + o.x, o.y + .03 - dr * .14, .266 + o.i * .00002); o.m.rotation.z = o.rot + dr * 1.5; o.m.scale.setScalar(1.9 - .9 * u * u); });
+    { const u = seg(t, ok, ok + .14), dr = ei(seg(t, k0 + .1, k0 + .5)); oui.visible = v && u > 0 && dr < 1; oui.position.set(.004, .092 - dr * .15, .268); oui.rotation.z = -.1 - dr; oui.scale.setScalar(1.9 - .9 * u * u); }
+    { const u = seg(t, k0, k0 + .4); kr.visible = v && u > 0 && f > .02; kr.position.set(.004, .034 + (1 - eo(u)) * .24, .263); kr.rotation.z = Math.sin(t * 40) * .05 * (1 - seg(t, k1, k1 + .5)) * seg(t, k1 - .02, k1); kr.rotation.x = -Math.PI / 2 * (1 - f); }
+    BIL.forEach(o => { const u = (t - k0 - o.d * .7) / 1.5 * o.v; o.m.visible = v && u > 0 && u < 1; o.m.position.set(o.x + Math.sin(t * 3 + o.r) * .012, .24 - u * .235, o.z); o.m.rotation.set(Math.sin(t * 4 + o.r) * .5, Math.sin(t * 3.1 + o.r) * .6, Math.sin(t * 2.3 + o.r) * .6); }); }
   // 8
-  if (U8.g.visible) { const hit = at(266) - .08, found = t > hit + .25; W8.forEach(w => { w.a.userData.set(found ? 4 : digPose(t + (hit % BEAT) * 0, w.ph / 6)); w.a.position.x = w.x; });
+  if (U7.g.visible) { const cx = .03 + ei(seg(t, 85.25, 85.9)) * .2; c7.position.set(cx, 0, .009); inHole(c7, cx, .05); const b0 = at(260) - .12, b1 = at(264) - .12, b2 = at(267) - .05;
+    BAR.forEach(b => { const a = b0 + b.i * .05, out = ei(seg(t, b1 - .15 + b.i * .015, b1 + .05 + b.i * .015)), k = back(seg(t, a, a + .22), 1.8); b.g.visible = k > .01 && out < 1; b.g.position.set(b.x, b.y + (1 - eo(seg(t, a, a + .22))) * .05, .014 + b.i * .0004); b.g.scale.setScalar(Math.max(.01, k * (1 - out))); });
+    TGT.forEach(o => { const a = b1 + o.i * .06, k = back(seg(t, a, a + .22), 1.8) * (1 - seg(t, b2 + .75, b2 + .8)), h = at(266) + o.i * .17; o.g.visible = k > .01; o.g.scale.setScalar(Math.max(.01, k)); o.g.rotation.x = -1.35 * eo(seg(t, h, h + .12)); });
+    BRK.forEach((b, i) => { const a = b2 + b.r * .09 + b.s * .1, k = seg(t, a, a + .13); wall7[i].visible = k > 0; wall7[i].position.set(b.x, b.y + (1 - k * k) * .035, .0305 + b.s * .0006); }); }
+  // 9
+  if (U8.g.visible) { const hit = at(287) - .08, found = t > hit + .25; W8.forEach(w => { w.a.userData.set(found ? 4 : digPose(t + (hit % BEAT) * 0, w.ph / 6)); w.a.position.x = w.x; });
     W8b.forEach(({ m, b }) => { const d = Math.abs(b.x - .0) * 3 + b.s * .22, u = Math.max(0, t - hit - d * .5), col = b.x > -.045; m.visible = col && u < .9; const w = b.x - .0; m.position.set(b.x - u * (.05 + b.s * .1), b.y + u * (.06 * b.s) - u * u * .32, .024 + b.s * .0006 + u * .07); m.rotation.z = u * (b.s - .5) * 9; if (m.position.y < -.012) m.visible = false; });
-    dark8.visible = false; c8.visible = true; au8.forEach((a, i) => { a.m.position.x = ((a.x + .2 + (t - 83) * .02) % .4) - .2; const p = a.m.position.x; a.m.scale.x = Math.max(.01, clamp((.165 - Math.abs(p)) / .02)); }); q8(t); }
+    dark8.visible = false; c8.visible = true; au8.forEach((a, i) => { a.m.position.x = ((a.x + .2 + (t - 89.7) * .02) % .4) - .2; const p = a.m.position.x; a.m.scale.x = Math.max(.01, clamp((.165 - Math.abs(p)) / .02)); }); q8(t); }
+  // 10
+  if (U10.g.visible) { const inn = eo(seg(t, 97.3, 98.9)), ou = ei(seg(t, 100.5, 101.7)); train.position.x = .32 * (1 - inn) - .36 * ou; train.visible = Math.abs(train.position.x) < .29; plq.position.set(0, .062, .03); { const k = back(seg(t, 97.3, 97.7), 1.8); plq.scale.setScalar(Math.max(.01, k)); } r10(t);
+    tx10.forEach(a => { a.m.position.set(((a.x + .2 + (t - 96) * .045) % .4) - .2, 0, .022); a.m.scale.x = Math.max(.01, clamp((.165 - Math.abs(a.m.position.x)) / .02)); });
+    const gk = ss(seg(t, at(312), at(314))); p10(t); fan10.visible = gk > .01; FM.forEach(k => { k.opacity = gk * .92; }); const w = Math.floor(t * 4) % 2; fb.forEach((f, i) => { f.visible = i === w; }); }
   // lumière
-  const ni = Math.max(1 - seg(t, 11.5, 12.1), win(t, 32.5, 43.1), seg(t, 93.5, 94.2)), sal = win(t, 43.5, 55.6), sob = win(t, 73.0, 82.9, .7), ob = win(t, 82.15, 82.6, .3), tu = win(t, 55.8, 67.2), cov = win(t, 91.6, 93.4, .6), c12 = win(t, 85.6, 91.4, .7), hitL = seg(t, at(266), at(266) + .5) * (1 - seg(t, 91.4, 91.8));
+  const ni = Math.max(1 - seg(t, 11.5, 12.1), win(t, 32.5, 43.1), seg(t, 103.0, 103.6)), sal = win(t, 43.5, 55.6), sob = Math.max(win(t, 84.0, 89.3, .5), .5 * win(t, at(250), 84.4, .5)), ob = win(t, 88.75, 89.2, .3), tu = win(t, 55.8, 67.2), cov = 0, c12 = win(t, 92.0, 96.0, .6), hitL = seg(t, at(287), at(287) + .5) * (1 - seg(t, 96.0, 96.5));
   sun.intensity = 2.3 - ni * 1.25 - sob * .95 - ob * .75 - cov * .5 - c12 * .7 - tu * .25 + sal * .1; sun.color.copy(COL('#fffaf0', '#a9c0dc', ni * .75)); if (sob) sun.color.lerp(new THREE.Color('#b9c6d2'), sob * .8); hemi.intensity = .55 - ni * .22 - sob * .16 - ob * .2 - c12 * .1; lampL.intensity = .1 + sal * .3 + cov * .22 + ni * .05; scene.environmentIntensity = .38 - ni * .16 - sob * .12 - ob * .1 - c12 * .06; scene.backgroundIntensity = .1 - ni * .05 - sob * .05;
-  { const fl = 1 + sway(t, 2.3) * .05 + sway(t, 3.7, 1) * .04; let L = 0, x = 0, y = .06, z = .19; if (sp === 0) { L = .05; x = -.09; if (t > 6 && t < 50) { L = .035; x = 0; } } else if (sp === 3) { L = .055 * seg(t, 34, 35); x = lanH.position.x; } else if (sp === 8) { L = .045 * c12 + .03 * hitL; x = lerp(-.1, .05, eio(hitL)); } else if (sp === 5) { L = .05 * seg(t, 57, 58); y = CY + .03; z = clamp(cam.position.z - .06, .1, .42); } else if (sp === 7) L = .02 * (1 - ob); lan.intensity = L * fl; lan.position.set(x, y + PG, z); }
+  { const fl = 1 + sway(t, 2.3) * .05 + sway(t, 3.7, 1) * .04; let L = 0, x = 0, y = .06, z = .19; if (sp === 0) { L = .05; x = -.09; if (t > 6 && t < 50) { L = .035; x = 0; } } else if (sp === 3) { L = .055 * seg(t, 34, 35); x = lanH.position.x; } else if (sp === 9) { L = .045 * c12 + .03 * hitL; x = lerp(-.1, .05, eio(hitL)); } else if (sp === 5) { L = .05 * seg(t, 57, 58); y = CY + .03; z = clamp(cam.position.z - .06, .1, .42); } else if (sp === 8) L = .02 * (1 - ob); else if (sp === 10) { L = .03; z = .3; } lan.intensity = L * fl; lan.position.set(x, y + PG, z); }
   const c = camAt(t); cam.position.set(c[0], c[1] + PG, c[2]); cam.lookAt(c[3], c[4] + PG, c[5]); cam.updateMatrixWorld(); post.dof.focus = cam.position.distanceTo(V.set(c[3], c[4] + PG, sp === 5 && t > 60.5 && t < 65.4 ? Math.max(.03, c[2] - .2) : c[5])); post.dof.aper = c[6] * 1.6; post.dof.maxCoc = 11;
   post.vig.uniforms.warm.value = .03; post.vig.uniforms.amt.value = .3 + sob * .2 + ni * .1; post.vig.uniforms.sat.value = .86 - sob * .34; post.bloom.strength = .12 + ni * .06 + sal * .05;
   scene.updateMatrixWorld(true); if (!Q.has('nogl')) post.composer.render(); hud.draw(t);
@@ -233,13 +262,14 @@ window.render = t => {
 const EV = []; const ev = (t, type, o = {}) => EV.push({ t: +t.toFixed(3), type, ...o });
 for (const r of POPS) ev((r.t0 ?? RISE[r.s] + r.d) + .12, 'pop', { h: r.z, x: r.g.position.x }); for (const x of T) ev(x - .5, 'page');
 const picks = (a, b) => { for (let k = Math.ceil(a / (BEAT / 2)); k * BEAT / 2 < b; k++) ev(k * BEAT / 2 + BEAT * .33 * (k % 2 ? 1 : .98), 'pick', { g: k % 2 ? .7 : 1 }); };
-picks(0, 5.9); picks(35.9, 40); picks(84.6, 87.6); picks(94.9, 95.9); ev(6.35, 'slide'); ev(7.2, 'carin'); ev(at(35), 'clunk'); ev(9.95, 'fan', { d: 1.8 }); ev(10.35, 'gust', { d: 1.1 });
+picks(0, 5.9); picks(35.9, 40); picks(91.0, 94.2); for (let k = -3; k < 0; k++) ev(DUR + k * BEAT / 2 + BEAT * .16, 'pick', { g: k % 2 ? .7 : 1 }); ev(6.35, 'slide'); ev(7.2, 'carin'); ev(at(35), 'clunk'); ev(9.95, 'fan', { d: 1.8 }); ev(10.35, 'gust', { d: 1.1 });
 [13.1, 15.2, 16.3, 17.5, 18.6].forEach((a, i) => ev(a, 'hooves', { d: 1.0, x: i % 2 ? .1 : -.1 })); [13.6, 16.95, 18.3].forEach(a => ev(a, 'bell')); ev(15.45, 'neigh'); ev(17.9, 'neigh'); ev(at(61), 'ding'); ev(at(63), 'thump');
 ev(at(82), 'flip'); ev(at(88), 'ding'); ev(at(94) - .1, 'suck', { d: .8 }); ev(32.05, 'stamp'); [40.2, 41.0, 41.8, 42.6].forEach(a => ev(a, 'muffled')); ev(42.0, 'snore');
 ev(at(134) - .1, 'doors'); ev(at(145), 'crystal'); ev(at(145) + .2, 'crystal'); PAIN.forEach((_, i) => ev(at(147) + i * .18, 'tick')); ev(at(149) + .2, 'chord'); ev(at(154) + .1, 'water', { d: 3.3 }); [0, .42, .84, 1.3, 1.72].forEach(a => ev(at(157) + .55 + a, 'plop'));
 ev(56.6, 'carin'); ev(at(169) + .25, 'clunk'); ev(57.9, 'fan', { d: 2.9 }); ev(at(179), 'gust', { d: 2.1 }); ev(62.35, 'bell'); ev(at(189), 'clunk'); ev(at(193), 'suck', { d: 1.5 }); ev(at(198), 'pop', { h: .3, x: 0 }); ev(at(200) - .1, 'straw', { d: 1.0 });
-[67.72, 69.27, 71.67].forEach(a => ev(a, 'stamp')); ev(67.8, 'coin'); ev(68.0, 'coin'); ev(69.0, 'crowd', { d: 3.6 }); BAR.forEach(b => ev(at(237) + b.i * .07, 'barrel')); TGT.forEach(o => ev(at(244) + .05 + o.i * .2, 'shot')); for (let r = 0; r < 8; r++) ev(at(245) + r * .125, 'brick'); ev(82.35, 'thump');
-ev(84.0, 'horn'); ev(at(266) - .08, 'break'); [.2, .35, .5, .7].forEach(a => ev(at(266) + a, 'brick')); ev(at(267), 'shimmer'); ev(CLOSE[0], 'creak'); ev(CLOSE[1] - .08, 'close'); ev(OPEN[0], 'creak'); ev(OPEN[1] - .05, 'thump'); hud.signs.forEach(s => ev(s.t0 + .2, 'sign'));
+[67.72, 69.27, 71.67].forEach(a => ev(a, 'stamp')); ev(67.8, 'coin'); ev(68.0, 'coin'); ev(69.0, 'crowd', { d: 3.6 }); ev(at(229), 'flip'); ev(at(232), 'slide'); VETO.forEach(o => ev(at(o.i), 'stamp')); ev(at(244) + .5, 'flip'); ev(at(247), 'stamp'); ev(at(247) + .05, 'shimmer'); ev(at(250) + .25, 'thump'); ev(at(255), 'break');
+BAR.forEach(b => ev(at(260) - .1 + b.i * .05, 'barrel')); TGT.forEach(o => ev(at(266) + o.i * .17, 'shot')); for (let r = 0; r < 8; r++) ev(at(267) - .05 + r * .09, 'brick'); ev(at(272), 'thump');
+ev(90.7, 'horn'); ev(at(287) - .08, 'break'); [.2, .35, .5, .7].forEach(a => ev(at(287) + a, 'brick')); ev(at(290), 'shimmer'); ev(97.35, 'rame', { d: 1.6 }); ev(98.95, 'ding'); ev(99.15, 'ding'); ev(99.0, 'crowd', { d: 3 }); ev(100.5, 'rame', { d: 1.3, out: 1 }); ev(at(312) + .2, 'shimmer'); hud.signs.forEach(s => ev(s.t0 + .2, 'sign'));
 EV.sort((a, b) => a.t - b.t); window.EV = EV.filter(e => e.t >= 0); window.DUR = DUR;
 // ?clip=a,b : ne rend que ce passage (retouche d'un extrait)
 if (Q.has('clip')) { const [a, b] = Q.get('clip').split(',').map(Number), full = window.render; window.render = t => full(a + t); window.DUR = b - a; }

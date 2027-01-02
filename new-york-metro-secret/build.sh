@@ -13,5 +13,5 @@ v() { printf '%s' "$J" | sed -n "s/.*\"$1\" : \"\([^\"]*\)\".*/\1/p"; }
 G=$(LC_ALL=C awk "BEGIN{printf \"%.2f\", -14 - ($(v input_i))}")
 ffmpeg -v error -y -i "$O/video.mp4" -i "$O/mix.wav" -map 0:v -map 1:a \
   -vf "scale=in_range=tv:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p" -c:v libx264 -preset medium -crf 23 -color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv \
-  -af "volume=${G}dB,aresample=192000,alimiter=limit=0.8:attack=2:release=60:level=false:latency=true,aresample=48000" -c:a aac -b:a 256k -t 96 -movflags +faststart "$P/new-york-metro-secret.mp4"
+  -af "volume=${G}dB,aresample=192000,alimiter=limit=0.8:attack=2:release=60:level=false:latency=true,aresample=48000" -c:a aac -b:a 256k -t 105.5 -movflags +faststart "$P/new-york-metro-secret.mp4"
 echo "$P/new-york-metro-secret.mp4"

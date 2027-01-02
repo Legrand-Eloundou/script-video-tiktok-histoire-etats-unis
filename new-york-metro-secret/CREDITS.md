@@ -17,5 +17,8 @@ American Heritage (1961), PBS American Experience « The Secret Subway », Wikip
 - Longueur : 300 à 312 pieds (91 à 95 m), d'où « une centaine de mètres ».
 - Le secret est discuté : certains historiens notent que des New-Yorkais étaient au courant avant l'ouverture.
 - 400 000 trajets la première année : chiffre repris par plusieurs sources secondaires.
-- Fermeture en 1873 ou 1874 selon les sources. « Comme du soda dans une paille » reprend une image déjà employée par un article américain.
-- Décors, façades et inscriptions sont des interprétations, pas des reconstitutions.
+- Deux vetos du gouverneur Hoffman, puis accord sous le gouverneur Dix en 1873, et krach la même année : American Heritage, Invention & Technology, ASCE. Le rôle personnel de « Boss » Tweed est contesté : la vidéo ne l'affirme pas.
+- Date de fermeture variable selon les sources (1873 ou 1874). L'ordre « cave à vin, stand de tir » est celui des récits populaires.
+- Aujourd'hui : le tunnel se trouvait dans l'emprise de l'actuelle station City Hall (lignes R et W) ; la plupart des sources le disent détruit, quelques-unes parlent de fragments intégrés.
+- « Comme du soda dans une paille » reprend une image déjà employée par un article américain.
+- Décors, façades, inscriptions et dialogues dessinés sont des interprétations, pas des reconstitutions.

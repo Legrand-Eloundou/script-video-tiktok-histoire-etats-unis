@@ -8,6 +8,13 @@ Une seule règle : **tout se passe dans le même livre pop-up, sur le même bure
 - Voix Mathieu (ElevenLabs) ; bruits de papier, de page et de livre identiques (`mix.py`) ; son final à −14 LUFS.
 - Première image : le livre est déjà ouvert et l'action a commencé. Dernière image = première image.
 
+## Le récit
+- Une histoire américaine **marquante**, incroyable mais vraie : l'image la plus forte et la promesse dès la première phrase.
+- **Jamais de murmure** (pas de balise `[whispers]`) : voix franche et captivante de bout en bout, surtout au début.
+- L'histoire est **complète** : pourquoi ça commence, comment, ce qui bloque, comment ça finit, ce qu'il en reste aujourd'hui.
+- La dernière phrase est **terminée**. La boucle se fait par l'image, jamais en coupant la phrase.
+- Une relance toutes les 10 à 15 secondes (problème, chiffre fou, retournement). Durée : 1 min 10 à 1 min 45.
+
 ## Ce qui change à chaque épisode
 - Une double page par grande étape (`pages()` dans `art.js`), un mécanisme pop-up par idée forte, un plan signature.
 - La musique, avec d'autres instruments selon l'époque et le lieu.

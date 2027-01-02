@@ -10,8 +10,10 @@
 | 5 | 43,4–56,0 | Les portes s'ouvrent : lustres, tableaux, piano, fontaine |
 | 6 | 56,0–67,4 | Soufflerie, traversée du tunnel aller-retour, le soda |
 | 7 | 67,4–73,1 | La foule, les chiffres, un seul pâté de maisons |
-| 8 | 73,1–83,2 | 1873 : tonneaux, cibles, mur de briques ; la lumière baisse |
-| 9 | 83,2–91,5 | 1912 : le mur s'ouvre, le wagon est là |
-| Fin | 91,5–96 | Couverture, réouverture, retour exact à la première image |
+| 8 | 73,1–84,3 | Le plan jusqu'à Central Park, deux vetos, le oui de 1873, le krach |
+| 9 | 84,3–89,3 | Tonneaux, cibles, mur de briques ; la lumière baisse |
+| 10 | 89,3–96,4 | 1912 : le mur s'ouvre, le wagon est là |
+| 11 | 96,4–102,8 | Aujourd'hui, station City Hall ; Beach et son wagon en transparence |
+| Fin | 102,8–105,5 | La page tourne vers la première scène : « C'est là que tout a commencé » |
 
-Musique : 95 bpm, 38 mesures ; pas feutrés en la mineur, polka, basson, valse de salon au piano, ragtime, puis retour du thème. Presque rien pendant les 58 nuits et l'oubli.
+Musique : 95 bpm ; pas feutrés en la mineur, polka, basson, valse de salon au piano, ragtime, cuivres sur les vetos, puis le thème du début en majeur et une vraie cadence finale. Presque rien pendant les 58 nuits et l'oubli. Aucune voix murmurée.

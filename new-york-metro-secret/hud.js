@@ -6,7 +6,7 @@ export function makeHud(x, CUES) {
     { t0: -.01, t1: 4.3, a: 'UN MÉTRO SECRET', b: 'New York' }, { t0: 12.0, t1: 15.7, a: '1869', b: 'Broadway' }, { t0: 19.1, t1: 22.35, a: 'ALFRED BEACH', b: 'inventeur' },
     { t0: 36.5, t1: 39.5, a: '58 NUITS', b: 'à la lanterne', sober: 1 }, { t0: 43.7, t1: 46.5, a: 'FÉVRIER 1870', b: 'ouverture' },
     { t0: 67.45, t1: 73.0, a: '25 CENTS', rows: [['25 CENTS', 67.65], ['400 000 TRAJETS', 69.2], ['~ 100 MÈTRES', 71.6]] },
-    { t0: 75.3, t1: 78.5, a: '1873', b: 'la crise', sober: 1 }, { t0: 83.2, t1: 86.5, a: '1912', b: 'le nouveau métro' }];
+    { t0: 80.1, t1: 83.0, a: '1873', b: 'enfin d’accord' }, { t0: 89.85, t1: 93.0, a: '1912', b: 'le nouveau métro' }, { t0: 96.85, t1: 99.9, a: 'AUJOURD’HUI', b: 'station City Hall' }];
   const LM = { W: 1080 };
   function sign(s, t) {
     const isLoop = s.t0 < 0, k = spring(t - s.t0, isLoop ? 11 : 7, .5), out = ei(seg(t, s.t1 - .28, s.t1)); if (out >= 1) return null;

@@ -6,9 +6,9 @@ import numpy as np, soundfile as sf
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from core.audio import sampler as S, sfx as F
 from core.audio.sfx import SR, add
-HERE = os.path.dirname(os.path.abspath(__file__)); DUR = 96.0; B = DUR / 152; N = int(DUR * SR); TAIL = 4
+HERE = os.path.dirname(os.path.abspath(__file__)); DUR = 105.5; B = 96.0 / 152; N = int(DUR * SR); TAIL = 4
 S.seed(1870); R = np.random.default_rng(1870)
-# ---------- musique : mystère et ragtime, la mineur / do majeur, 95 bpm, 38 mesures ----------
+# ---------- musique : mystère et ragtime, la mineur / do majeur, 95 bpm, environ 42 mesures ----------
 EV = []
 def n(b, i, p, d, v=.6, pan=0., g=1., **k): EV.append(dict(t=b * B + R.uniform(0, .008), inst=i, pitch=p, dur=d * B, vel=v * R.uniform(.92, 1.06), pan=pan, gain=g, **k))
 CH = {'C': ('C2', 'G2', ['E3', 'G3', 'C4']), 'G7': ('G1', 'D2', ['F3', 'G3', 'B3']), 'F': ('F2', 'C2', ['F3', 'A3', 'C4']), 'Am': ('A1', 'E2', ['E3', 'A3', 'C4']), 'D7': ('D2', 'A1', ['F#3', 'A3', 'C4']), 'E7': ('E2', 'B1', ['E3', 'G#3', 'D4']), 'A7': ('A1', 'E2', ['G3', 'A3', 'C#4']), 'Dm': ('D2', 'A1', ['F3', 'A3', 'D4']), 'Fm': ('F2', 'C2', ['F3', 'Ab3', 'C4']), 'D': ('D2', 'A1', ['F#3', 'A3', 'D4']), 'A': ('A1', 'E2', ['E3', 'A3', 'C#4']), 'Bm': ('B1', 'F#2', ['F#3', 'B3', 'D4']), 'Gm': ('G1', 'D2', ['G3', 'Bb3', 'D4']), 'Bb': ('Bb1', 'F2', ['F3', 'Bb3', 'D4'])}
@@ -72,25 +72,43 @@ mel(104.5, [('G4', .33), ('A4', .33), ('B4', .33), ('C5', .33), ('D5', .33), ('E
 # 107-116 : la foule, ragtime
 oompah(107, ['C', 'A7', 'D7', 'G7'], .62); mel(107, [('E5', .25), ('G5', .5), ('E5', .25), ('C5', .5), ('A4', .5), ('C#5', .25), ('E5', .5), ('G5', .25), ('E5', 1), ('F#5', .25), ('A5', .5), ('F#5', .25), ('D5', .5), ('C5', .5), ('B4', .5), ('D5', .5), ('G4', 1)], 'honky_tonk' if 0 else 'upright', .55, .1, .7); mel(107, [('E4', 1), ('G4', 1), ('E4', 2), ('F#4', 1), ('D4', 1), ('B3', 1), ('D4', .8)], 'trombone', .38, .25, .4)
 n(115, 'violins_pizz', 'C5', .5, .5)
-# 116-132 : l'oubli ; la musique s'éteint avec la lumière
-for i, (p, q) in enumerate([('A2', 'E3'), ('F2', 'C3'), ('D2', 'A2'), ('E2', 'B2'), ('A2', 'E3'), ('D2', 'F3')]): n(116 + i * 2, 'cellos', p, 2.1, .4 - i * .03, .05, .5, attack=.3); n(116 + i * 2, 'violas', q, 2.1, .3 - i * .02, -.1, .4, attack=.3)
-mel(117, [('E4', 1.5), ('C4', .5), ('A3', 2), ('F4', 1), ('E4', 1), ('B3', 2), ('C4', 1.5), ('A3', 2)], 'clarinet', .4, 0, .55)
-mel(129, [('A4', .8), ('E4', .8), ('C4', 1.2)], 'vibraphone', .2, 0, .35)
-# 132-145 : 1912, suspense puis découverte à 139,4
-for i in range(3): n(133 + i * 2, 'contrabass_pizz', 'E1' if i == 2 else 'A1', .7, .5); n(134 + i * 2, 'violas_pizz', ['E3', 'G#3', 'B3'][i], .5, .4)
-for p in ('E4', 'G#4', 'B4'): n(136, 'violins_trem', p, 3.1, .34, -.1, .35, attack=1.2)
-for p in ('A3', 'C#4', 'E4', 'A4'): n(140.4, 'violins', p, 4.3, .36, -.1, .4, attack=.7); 
-for p in ('A2', 'E3'): n(140.4, 'cellos', p, 4.3, .4, .1, .45, attack=.5)
-mel(140.6, [(p, .33) for p in 'E5 A5 C#6 E6 C#6 A5'.split()], 'harp', .4, .2, .5); mel(141.5, [('E5', 1), ('C#5', 1), ('A4', 1.5)], 'horn', .38, .15, .4)
-# 145-152 : le livre se ferme, puis le thème revient vers le début
-n(146, 'cellos_pizz', 'A2', 1, .5); n(146, 'violins_pizz', 'E5', 1, .5)
-sneak(148, ['Am', 'E7'], .48); mel(149.4, [('E5', .5), ('C5', .5), ('B4', .5), ('G#4', .5), ('B4', .5)], 'clarinet_stac', .5, -.1, .75)
+# 116-126 : la politique, basson sournois ; cuivres graves sur les deux vetos
+bt = lambda sec: sec / B
+for i, c in enumerate(['Am', 'Dm', 'Am', 'E7', 'Am']):
+    r, q, up = CH[c]; b = 116.6 + i * 2; n(b, 'cellos_pizz', S.midi(r) + 12, .6, .5); n(b + 1, 'violas_pizz', up[0], .5, .36, -.2, .7); n(b + 1, 'violins_pizz', up[2], .5, .36, .2, .7)
+mel(117.1, [('A3', .5), ('C4', .5), ('E4', 1), (None, .5), ('D4', .5), ('F4', .5), ('D4', 1), (None, .5), ('C4', .5), ('A3', .5), ('E4', 1)], 'bassoon_stac', .5, .1, .75)
+for s_, p in ((78.2, 'E2'), (79.51, 'D#2')): [n(bt(s_), k, q, .9, .55, 0, .6) for k, q in (('trombone', p), ('cellos_spic', p))]; n(bt(s_), 'snare', None, .3, .4, 0, .4)
+# 127-131 : 1873, c'est oui
+oompah(127, ['C', 'G7'], .6); mel(127, [('G4', .5), ('C5', .5), ('E5', .5), ('G5', 1), ('E5', .5), ('G5', 1.2)], 'trumpet_mute', .5, .2, .5); mel(130.2, [(p, .25) for p in 'C5 E5 G5 C6'.split()], 'glockenspiel', .3, .25, .35)
+# 131-134 : le krach, tout dégringole
+for p in ('E4', 'G4', 'C#5'): n(131.5, 'violins_trem', p, 1.6, .42, -.1, .4)
+n(bt(84.04), 'crash', None, 2, .42, 0, .3); [n(bt(84.04), 'cellos_spic', p, .6, .6, 0, .7) for p in ('A2', 'E2')]; mel(bt(84.1), [(p, .2) for p in 'A5 G5 E5 D5 C5 A4 G4 E4'.split()], 'violins_spic', .5, -.2, .6)
+# 134-141 : l'oubli ; la musique s'éteint avec la lumière
+for i, (p, q) in enumerate([('A2', 'E3'), ('D2', 'A2'), ('E2', 'B2')]): n(134.6 + i * 2, 'cellos', p, 2.1, .4 - i * .04, .05, .5, attack=.3); n(134.6 + i * 2, 'violas', q, 2.1, .3 - i * .03, -.1, .4, attack=.3)
+mel(135, [('E4', 1.5), ('C4', .5), ('A3', 1.5), ('F4', 1), ('E4', 1)], 'clarinet', .4, 0, .55)
+# 142-153 : 1912, suspense puis découverte
+for i in range(3): n(143 + i * 2, 'contrabass_pizz', 'E1' if i == 2 else 'A1', .7, .5); n(144 + i * 2, 'violas_pizz', ['E3', 'G#3', 'B3'][i], .5, .4)
+for p in ('E4', 'G#4', 'B4'): n(146, 'violins_trem', p, 2.9, .34, -.1, .35, attack=1.2)
+for p in ('A3', 'C#4', 'E4', 'A4'): n(150.2, 'violins', p, 3, .38, -.1, .42, attack=.5)
+for p in ('A2', 'E3'): n(150.2, 'cellos', p, 3, .4, .1, .45, attack=.4)
+mel(150.4, [(p, .33) for p in 'E5 A5 C#6 E6 C#6 A5'.split()], 'harp', .4, .2, .5)
+# 153-163 : aujourd'hui, le thème du début passe en majeur
+for i, c in enumerate(['C', 'G7', 'C', 'F', 'C']):
+    r, q, up = CH[c]; b = 153.4 + i * 2; n(b, 'contrabass_pizz', r, .7, .55); n(b + 1, 'contrabass_pizz', q, .7, .48); [n(b + k, 'upright', p, .4, .38, -.15, .5) for k in (.5, 1.5) for p in up]; n(b + 1, 'woodblock', None, .2, .22, .3, .25); n(b + .5, 'shaker', None, .2, .2, -.3, .22)
+mel(153.9, [('G4', .5), ('C5', .5), ('E5', 1), (None, .5), ('D5', .5), ('F5', .5), ('D5', 1), ('E5', .5), ('G5', 1.5), (None, .5), ('A5', .5), ('F5', .5), ('C5', 1)], 'clarinet_stac', .55, -.1, .75)
+mel(bt(102.1), [(p, .25) for p in 'C5 E5 G5 C6 E6'.split()], 'harp', .42, .2, .5)
+# 163-167 : « c'est là que tout a commencé », vraie cadence, puis le thème repart
+for p in ('F3', 'A3', 'C4'): n(162.9, 'violins', p, 1.3, .4, -.1, .45, attack=.2)
+for p in ('G3', 'B3', 'F4'): n(164.1, 'violins', p, 1.5, .42, -.1, .45, attack=.2)
+n(162.9, 'cellos', 'F2', 1.3, .42, .1, .5, attack=.2); n(164.1, 'cellos', 'G2', 1.5, .42, .1, .5, attack=.2)
+for p in ('C3', 'G3', 'E4', 'C5'): n(bt(104.45), 'upright', p, 1.5, .6, 0, .8); n(bt(104.45), 'violins', S.midi(p) + 12 if p != 'C3' else 'C4', 1.5, .36, -.1, .4, attack=.1)
+n(bt(104.45), 'glockenspiel', 'C6', 1.5, .3, .2, .35); n(bt(104.45), 'contrabass_pizz', 'C2', 1.2, .6)
 def wrap(x):   # la queue de réverbération retombe sur le début : la boucle ne s'entend pas
     y = x[:N].copy(); t = x[N:N + N]; y[:len(t)] += t; return y
 mus = S.render(EV, DUR + TAIL, master=False); mus = S.room(mus, .32, .2)
 hush = np.ones(N + int(TAIL * SR), np.float32)
 def mute(a, b, f=.08): t = np.arange(len(hush)) / SR; return 1 - np.clip(np.minimum((t - a) / f, (b - t) / .02), 0, 1)
-hush *= mute(28.95, 29.45) * mute(82.3, 83.2, .4) * mute(87.75, 88.02); mus = wrap(mus * hush[:, None])
+hush *= mute(28.95, 29.45) * mute(88.75, 89.75, .4) * mute(94.0, 94.33); mus = wrap(mus * hush[:, None])
 # ---------- bruitages ----------
 fx = np.zeros((N + int(TAIL * SR), 2), np.float32)
 def put(x, t, g=1., pan=0.):
@@ -162,12 +180,14 @@ for e in E:
     elif k == 'horn': [put(F.norm(F.lp(np.sign(np.sin(2 * np.pi * 233 * F.t_(.16))) + np.sign(np.sin(2 * np.pi * 294 * F.t_(.16))), 1400) * np.sin(np.pi * F.t_(.16) / .16) ** .4), t + o, .05, .35) for o in (0, .24)]
     elif k == 'break': put(wood(.5, 58), t, .5); put(F.norm(F.bp(F.noise(.9), 180, 3800) * np.exp(-F.t_(.9) / .2)), t, .3); [put(wood(.12, 150 + R.random() * 160), t + .08 + R.random() * .7, .13, R.uniform(-.4, .4)) for _ in range(14)]
     elif k == 'shimmer': [put(S.note('glockenspiel', p, 1.2, .25), t + q * .09, .1, .3 - q * .1) for q, p in enumerate(('A5', 'C#6', 'E6', 'A6'))]
+    elif k == 'rame':
+        d = e['d']; u = F.t_(d); q = u / d; v_ = 1 - q if not e.get('out') else q; x_ = F.lp(F.brown(d), 500) * 1.2 + F.bp(F.noise(d), 700, 2600) * .35 * v_ + .10 * np.sin(2 * np.pi * np.cumsum(260 + 700 * v_) / SR) * v_; put(F.norm(x_ * np.minimum(u / .25, 1) * np.minimum((d - u) / .3, 1)), t, .26)
     elif k == 'stamp': put(F.thump(1, 110), t, .3); put(tock(240), t, .22)
     elif k == 'sign': put(tock(260), t, .13); put(tock(330), t + .09, .07)
 # ambiances très basses
 def amb(a, b, x, g):
     d = b - a; t = F.t_(d); put(F.norm(x[:len(t)]) * np.minimum(t / .8, 1) * np.minimum((d - t) / .8, 1), a, g)
-amb(11.9, 23.2, F.bp(F.noise(11.4), 250, 1200), .016); amb(33, 43.5, F.lp(F.brown(10.6), 170), .05); amb(44.5, 56, F.bp(F.noise(11.6), 300, 900), .01); amb(74, 83, F.lp(F.brown(9.1), 200), .045)
+amb(11.9, 23.2, F.bp(F.noise(11.4), 250, 1200), .016); amb(33, 43.5, F.lp(F.brown(10.6), 170), .05); amb(44.5, 56, F.bp(F.noise(11.6), 300, 900), .01); amb(85, 89.6, F.lp(F.brown(4.7), 200), .045); amb(97, 103.2, F.bp(F.noise(6.3), 250, 900), .012)
 fx = wrap(S.room(fx, .18, .12))
 # ---------- voix ----------
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', VOICE, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
@@ -184,5 +204,5 @@ mix = mus + fxd + v[:, None]; pk = np.abs(mix).max(); mix *= .8 / max(pk, 1e-9) 
 sf.write(OUT, mix.astype(np.float32), SR, subtype='PCM_24')
 db = lambda x: round(20 * np.log10(max(x, 1e-9)), 1)
 print('voix', db(V0), 'musique sous la voix', db(rms(mus.mean(1), sp & act)), 'bruitages (crête)', db(np.abs(fxd).max()), 'crête', db(pk))
-for a in range(0, 96, 8): m = slice(a * SR, min(N, (a + 7) * SR)); print(a, 'mus', db(rms(mus[m].mean(1))), 'fx', db(rms(fxd[m].mean(1))), 'voix', db(rms(v[m])))
+for a in range(0, 105, 8): m = slice(a * SR, min(N, (a + 7) * SR)); print(a, 'mus', db(rms(mus[m].mean(1))), 'fx', db(rms(fxd[m].mean(1))), 'voix', db(rms(v[m])))
 if len(sys.argv) > 4: sf.write(sys.argv[4], (mus * .8).astype(np.float32), SR); sf.write(sys.argv[4].replace('mus', 'fx'), (fxd).astype(np.float32), SR)
