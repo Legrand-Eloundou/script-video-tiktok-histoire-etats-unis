@@ -27,6 +27,6 @@ Une seule règle : **tout se passe dans le même livre pop-up, sur le même bure
 4. `mix.py` : musique. Puis `sh build.sh` (`sh build.sh son` pour ne refaire que le son).
 
 ## Description TikTok
-- **Toujours ces 5 hashtags, dans cet ordre, sur chaque vidéo :** `#histoire #etatsunis #histoirevraie #culturegenerale #apprendresurtiktok`
+- **Toujours ces 5 hashtags, dans cet ordre, sur chaque vidéo :** `#histoire #etatsunis #lesaviezvous #culturegenerale #apprendresurtiktok`
 - Aucun autre hashtag : l'application TikTok en accepte 5 au maximum par publication.
 - Les mots propres à l'épisode (ville, personnage, année, sujet) s'écrivent dans la phrase de la description : ils servent à la recherche TikTok.
