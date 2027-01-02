@@ -1,6 +1,6 @@
 // Source unique du minutage. BEAT = 96 s / 152 temps ; P0 = période des balancements.
 export const DUR = 105.5, P0 = 96, BEAT = P0 / 152;
-export const T = [...[19, 37, 52, 69, 89, 107, 116].map(b => b * BEAT), 84.8, 89.8, 96.85, 103.3];   // pages tournées ; la dernière ramène à la première
+export const T = [...[19, 37, 52, 69, 89, 107, 116].map(b => b * BEAT), 85.08, 89.8, 96.85, 103.3];   // pages tournées ; la dernière ramène à la première
 export const RISE = [-9, ...T.map(t => t + .02)];
 export const FOLD = T.map(t => t - .62);
 export const REOPEN = T[10] - .15;
