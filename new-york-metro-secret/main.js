@@ -141,7 +141,7 @@ const wall7 = BRK.map(b => { const m = M(BRK.B[b.k], { tex: BRK.T[b.k] }); U7.ca
 // ---------- 8 : 1912 ----------
 const U8 = under(8, { fac: [3, 1, 0, 4, 2], soil: 'c' }), c8 = M(CARE); c8.position.set(.072, 0, .009); U8.cave.add(c8);
 const W8 = [[2, -.118, 0], [3, -.075, 3]].map(([l, x, ph]) => { const a = actor(LOOKS.ouvrier[l], .06, [...DIG(), { eyes: 'wide', mouth: 'open', aL: 2.2, aR: 2.2, look: -1 }]); a.position.set(x, 0, .016); a.scale.x = -1; U8.cave.add(a); return { a, ph, x }; });
-const W8b = BRK.filter(b => b.c < 9).map(b => { const m = M(BRK.B[b.k], { tex: BRK.T[b.k] }); U8.cave.add(m); return { m, b }; });
+const W8b = BRK.map(b => { const m = M(BRK.B[b.k], { tex: BRK.T[b.k] }); U8.cave.add(m); return { m, b }; });
 const dark8 = new THREE.Mesh(new THREE.PlaneGeometry(.2, .094), new THREE.MeshBasicMaterial({ color: '#1a1210', transparent: true, opacity: 0, depthWrite: false })); dark8.position.set(.07, .04, .027); dark8.renderOrder = 5; U8.cave.add(dark8);
 const au8 = [['#3d6468', -.1], ['#a8433a', .07]].map(([c, x]) => { const m = M(N.auto(.07, .048, c)); m.position.set(x, 0, .02); U8.rue.add(m); return { m, x }; });
 const q8 = walkers(U8.rue, [[LOOKS.dame2, -.02, 1, .025], [LOOKS.bourgeois, .1, -1, .022], [LOOKS.dame, -.12, 1, .02]], 0, .01, .044);
@@ -219,7 +219,7 @@ window.render = t => {
     BRK.forEach((b, i) => { const a = at(245) - .1 + b.r * .125 + b.s * .1, k = seg(t, a, a + .13); wall7[i].visible = k > 0; wall7[i].position.set(b.x, b.y + (1 - k * k) * .035, .0305 + b.s * .0006); }); }
   // 8
   if (U8.g.visible) { const hit = at(266) - .08, found = t > hit + .25; W8.forEach(w => { w.a.userData.set(found ? 4 : digPose(t + (hit % BEAT) * 0, w.ph / 6)); w.a.position.x = w.x; });
-    W8b.forEach(({ m, b }) => { const d = Math.abs(b.x - .0) * 3 + b.s * .22, u = Math.max(0, t - hit - d * .5), col = b.x > -.045 && b.x < .11; m.visible = col && u < .9; const w = b.x - .0; m.position.set(b.x - u * (.05 + b.s * .1), b.y + u * (.06 * b.s) - u * u * .32, .024 + b.s * .0006 + u * .07); m.rotation.z = u * (b.s - .5) * 9; if (m.position.y < -.012) m.visible = false; });
+    W8b.forEach(({ m, b }) => { const d = Math.abs(b.x - .0) * 3 + b.s * .22, u = Math.max(0, t - hit - d * .5), col = b.x > -.045; m.visible = col && u < .9; const w = b.x - .0; m.position.set(b.x - u * (.05 + b.s * .1), b.y + u * (.06 * b.s) - u * u * .32, .024 + b.s * .0006 + u * .07); m.rotation.z = u * (b.s - .5) * 9; if (m.position.y < -.012) m.visible = false; });
     dark8.visible = false; c8.visible = true; au8.forEach((a, i) => { a.m.position.x = ((a.x + .2 + (t - 83) * .02) % .4) - .2; const p = a.m.position.x; a.m.scale.x = Math.max(.01, clamp((.165 - Math.abs(p)) / .02)); }); q8(t); }
   // lumière
   const ni = Math.max(1 - seg(t, 11.5, 12.1), win(t, 32.5, 43.1), seg(t, 93.5, 94.2)), sal = win(t, 43.5, 55.6), sob = win(t, 73.0, 82.9, .7), ob = win(t, 82.15, 82.6, .3), tu = win(t, 55.8, 67.2), cov = win(t, 91.6, 93.4, .6), c12 = win(t, 85.6, 91.4, .7), hitL = seg(t, at(266), at(266) + .5) * (1 - seg(t, 91.4, 91.8));
@@ -240,5 +240,8 @@ ev(at(134) - .1, 'doors'); ev(at(145), 'crystal'); ev(at(145) + .2, 'crystal'); 
 ev(56.6, 'carin'); ev(at(169) + .25, 'clunk'); ev(57.9, 'fan', { d: 2.9 }); ev(at(179), 'gust', { d: 2.1 }); ev(62.35, 'bell'); ev(at(189), 'clunk'); ev(at(193), 'suck', { d: 1.5 }); ev(at(198), 'pop', { h: .3, x: 0 }); ev(at(200) - .1, 'straw', { d: 1.0 });
 [67.72, 69.27, 71.67].forEach(a => ev(a, 'stamp')); ev(67.8, 'coin'); ev(68.0, 'coin'); ev(69.0, 'crowd', { d: 3.6 }); BAR.forEach(b => ev(at(237) + b.i * .07, 'barrel')); TGT.forEach(o => ev(at(244) + .05 + o.i * .2, 'shot')); for (let r = 0; r < 8; r++) ev(at(245) + r * .125, 'brick'); ev(82.35, 'thump');
 ev(84.0, 'horn'); ev(at(266) - .08, 'break'); [.2, .35, .5, .7].forEach(a => ev(at(266) + a, 'brick')); ev(at(267), 'shimmer'); ev(CLOSE[0], 'creak'); ev(CLOSE[1] - .08, 'close'); ev(OPEN[0], 'creak'); ev(OPEN[1] - .05, 'thump'); hud.signs.forEach(s => ev(s.t0 + .2, 'sign'));
-EV.sort((a, b) => a.t - b.t); window.EV = EV.filter(e => e.t >= 0); window.DUR = DUR; window.TEXTS = t => hud.texts(t);
+EV.sort((a, b) => a.t - b.t); window.EV = EV.filter(e => e.t >= 0); window.DUR = DUR;
+// ?clip=a,b : ne rend que ce passage (retouche d'un extrait)
+if (Q.has('clip')) { const [a, b] = Q.get('clip').split(',').map(Number), full = window.render; window.render = t => full(a + t); window.DUR = b - a; }
+window.TEXTS = t => hud.texts(t);
 renderer.compile(scene, cam); window.READY = true;
